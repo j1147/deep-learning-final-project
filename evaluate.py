@@ -46,11 +46,6 @@ def evaluate():
 		torch.load(f"./models/swim_smalltest_v_12-7-2026_22'2'5_epoch_4")
 	)
 
-	block = current_model.features[1]
-
-	print(block)
-	return
-
 	if USE_DEVICE:
 		current_model = current_model.to(device)
 
