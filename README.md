@@ -12,3 +12,5 @@ python evaluate.py -m "swin-micro" -f "./models/swim_micro_v_12-16-2026_19'27'47
 python model-visualization.py -m "swin-micro" -f "./models/swim_micro_v_12-16-2026_19'27'47_epoch_19"
 ```
 More detail can be obtained by running these files with the `-h` flag.
+
+Shoutout to `https://github.com/hamidkazemi22/vit-visualization/` for the feature visualizations. Some of their code has borrowed and modified slightly in `model-visualizations.py`.
