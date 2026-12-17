@@ -1,0 +1,6 @@
+LATEST MODELS:
+
+modified 12-16-2026 17'25'24 and before were trained with a very low split for the numbers
+modified 19'19'7 was trained with the actual split (50% null, 50% other numbers)
+modified 20'0'45 was trained with a different split (66% numbers, 33% null)
+normal '19'27'47 serves as baseline
