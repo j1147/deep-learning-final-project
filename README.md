@@ -11,4 +11,4 @@ python train_antiexamples.py -m "swin-micro-modified" -e 10 -b 256 -p 0.5
 python evaluate.py -m "swin-micro" -f "./models/swim_micro_v_12-16-2026_19'27'47_epoch_19"
 python model-visualization.py -m "swin-micro" -f "./models/swim_micro_v_12-16-2026_19'27'47_epoch_19"
 ```
-These files have a help list that can be accessed with the `-h` flag.
+More detail can be obtained by running these files with the `-h` flag.
