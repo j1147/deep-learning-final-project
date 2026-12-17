@@ -342,7 +342,7 @@ def visualize():
 
 
 	current_model.load_state_dict(
-		torch.load(f"./models/swim_ultrasmall_modified_enhanced_v_12-8-2026_22'27'16_epoch_19")
+		torch.load(f"./models/swim_micro_modified_v_12-16-2026_20'0'45_epoch_19")
 	)
 
 	current_model = current_model.to(device)

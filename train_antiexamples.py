@@ -48,7 +48,7 @@ def main():
 		v2.Normalize((0.5, 0.5, 0.5), (0.5, 0.5, 0.5))
 	])
 
-	batch_size = 256
+	batch_size = 512
 	mnist_digits_trainset = torchvision.datasets.EMNIST(
 		root='./data',
 		train=True,
@@ -58,11 +58,16 @@ def main():
 	)
 	mnist_digits_loader = torch.utils.data.DataLoader(mnist_digits_trainset, batch_size=batch_size, shuffle=True, num_workers=2)
 
+
+	print(mnist_digits_trainset.data.shape)
+	print(len(mnist_digits_trainset.classes))
+	#return
+
 	log('Loaded data')
 
 
 	# Load model
-	current_model, model_name = swin_supersmall_modified
+	current_model, model_name = swin_micro_modified
 
 	log(f'Total parameters in {model_name}: {sum(p.numel() for p in current_model.parameters())}')
 
@@ -98,13 +103,45 @@ def main():
 		running_loss = 0.0
 		correct = 0
 
-		for i, data in enumerate(mnist_digits_loader, 0):
+		for iii, data in enumerate(mnist_digits_loader, 0):
 			images, labels = data
 
 			this_batch_size = images.shape[0]
 
 			# CHANGE 1: Exclude letters (categorized to null category)
 			labels = modify_labels(labels)
+
+
+			nulls = 0
+			for i in range(0, labels.shape[0]):
+				#print(labels[i], labels[i].item())
+				if labels[i].item() == 10:
+					nulls += 1
+			
+			#print(f'There are {nulls} in total (out of {this_batch_size})')
+
+			# We want only half or less of each batch to be nulls
+			nulls = (batch_size - nulls) / 3
+			images_redistributed = []
+			labels_redistributed = []
+			for i in range(0, labels.shape[0]):
+				if labels[i].item() == 10 and nulls > 0:
+					images_redistributed.append(images[i])
+					labels_redistributed.append(labels[i])
+					nulls -= 1
+				elif labels[i].item() != 10:
+					images_redistributed.append(images[i])
+					labels_redistributed.append(labels[i])
+
+			images = images_redistributed
+			labels = labels_redistributed
+
+			labels = torch.stack(labels)
+
+			this_batch_size = len(images)
+
+			#print(labels)
+
 
 			# CHANGE 2: Light random noise added
 			images = [
@@ -143,8 +180,8 @@ def main():
 				loss.backward()
 				optimizer.step()
 
-			if i % 100 == 99:
-				log(f'Currently at batch {i}')
+			if iii % 100 == 99:
+				log(f'Currently at batch {iii}')
 
 			running_loss += loss.item() * images.size(0)
 			correct += torch.sum(predictions == labels.data)
