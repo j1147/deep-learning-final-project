@@ -328,21 +328,22 @@ def modified_feature_visualizer(
 
 
 
-def visualize():
+def visualize(model_name="swin-micro-modified", file=f"./models/swim_micro_modified_v_12-16-2026_20'0'45_epoch_19"):
 	device = torch.device(torch.accelerator.current_accelerator().type if torch.accelerator.is_available() else 'cpu')
-	current_model, model_name = swin_micro_modified
+
+	current_model, model_name = all_models[model_name]
 
 
-	modals = [swin_supersmall, swin_sortasmall, swin_ultrasmall, swin_micro]
+	# modals = [swin_supersmall, swin_sortasmall, swin_ultrasmall, swin_micro]
 
-	for x in modals:
-		model, name = x
-		print(f'Total parameters in {name}: {sum(p.numel() for p in model.parameters())}')
+	# for x in modals:
+	# 	model, name = x
+	# 	print(f'Total parameters in {name}: {sum(p.numel() for p in model.parameters())}')
 
 
 
 	current_model.load_state_dict(
-		torch.load(f"./models/swim_micro_modified_v_12-16-2026_20'0'45_epoch_19")
+		torch.load(file)
 	)
 
 	current_model = current_model.to(device)
@@ -413,4 +414,23 @@ def visualize():
 
 	# saver.save(image) -> saver: ExperimentSaver
 
-visualize()
+
+
+
+import argparse
+
+parser = argparse.ArgumentParser()
+parser.add_argument('-m', '--Model', help=f'Specifies the model name. Currently supported: {all_models.keys()}')
+parser.add_argument('-f', '--File', help='Specifies the file path for the model file')
+
+args = parser.parse_args()
+
+model_name = ""
+file = ""
+if args.Model:
+	model_name = args.Model
+
+if args.File:
+	file = args.File
+
+visualize(model_name, file)

@@ -23,7 +23,7 @@ def modify_labels(labels):
 	return labels
 
 
-def evaluate():
+def evaluate(model_name, file, split='digits', train=False):
 	device = torch.device(torch.accelerator.current_accelerator().type if torch.accelerator.is_available() else 'cpu')
 	
 	transform = v2.Compose([
@@ -38,18 +38,18 @@ def evaluate():
 
 	mnist_digits_testset = torchvision.datasets.EMNIST(
 		root='./data',
-		train=True,
+		train=train,
 		download=True,
 		transform=transform,
-		split='balanced'
+		split=split
 	)
 	mnist_digits_loader = torch.utils.data.DataLoader(mnist_digits_testset, batch_size=batch_size, shuffle=True, num_workers=2)
 
 
-	current_model, model_name = swin_micro_modified
+	current_model, model_name = all_models[model_name]
 
 	current_model.load_state_dict(
-		torch.load(f"./models/swim_micro_modified_v_12-16-2026_19'19'7_epoch_19")
+		torch.load(file)
 	)
 
 	if USE_DEVICE:
@@ -79,7 +79,7 @@ def evaluate():
 			total += labels.size(0)
 			correct += (predicted == labels.data).sum().item()
 
-	print(f'You got {correct} correct out of {total} total! (That\'s {100 * correct/total}!)')
+	print(f'{model_name} got {correct} correct out of {total} total! (That\'s {100 * correct/total}%)')
 
 
 	# prepare to count predictions for each class
@@ -109,5 +109,29 @@ def evaluate():
 		accuracy = 100 * float(correct_count) / total_pred[classname]
 		print(f'Accuracy for class: {classname} is {accuracy:.1f} %')
 
+
+
+import argparse
+
+parser = argparse.ArgumentParser()
+parser.add_argument('-m', '--Model', help=f'Specifies the model name. Currently supported: {all_models.keys()}')
+parser.add_argument('-f', '--File', help='Specifies the file path for the model file')
+parser.add_argument('-s', '--Split', help='Specifies the split used. "balanced" or "digits"')
+
+args = parser.parse_args()
+
+if args.Model:
+	model_name = args.Model
+
+if args.File:
+	file = args.File
+
+split = "balanced"
+
+if args.Split:
+	split = args.Split
+
+
+
 if __name__ == '__main__':
-	evaluate()
+	evaluate(model_name, file, split)

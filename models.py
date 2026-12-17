@@ -111,7 +111,7 @@ swin_micro = (_swin_transformer(
 		progress=False,
 		num_classes=10
 	),
-	'swim_micro'
+	'swin_micro'
 )
 swin_micro_modified = (_swin_transformer(
 		patch_size=[4, 4],
@@ -124,5 +124,20 @@ swin_micro_modified = (_swin_transformer(
 		progress=False,
 		num_classes=11
 	),
-	'swim_micro_modified'
+	'swin_micro_modified'
 )
+
+
+all_models = {
+	'swin-micro': swin_micro,
+	'swin-micro-modified': swin_micro_modified,
+
+	'swin-supersmall': swin_supersmall,
+	'swin-supersmall-modified': swin_supersmall_modified,
+
+	'swin-sortasmall': swin_sortasmall,
+	'swin-sortasmall-modified': swin_sortasmall_modified,
+
+	'swin-ultrasmall': swin_ultrasmall,
+	'swin-ultrasmall-modified': swin_ultrasmall_modified,
+}

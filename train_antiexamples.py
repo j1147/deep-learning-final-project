@@ -31,7 +31,7 @@ def modify_labels(labels):
 
 
 
-def main():
+def main(model_name, batch_size=512, epochs=20, null_percent=0.33):
 	# Get data
 	device = torch.device(torch.accelerator.current_accelerator().type if torch.accelerator.is_available() else 'cpu')
 	log('Starting training with anti-examples')
@@ -48,7 +48,7 @@ def main():
 		v2.Normalize((0.5, 0.5, 0.5), (0.5, 0.5, 0.5))
 	])
 
-	batch_size = 512
+	#batch_size = 512
 	mnist_digits_trainset = torchvision.datasets.EMNIST(
 		root='./data',
 		train=True,
@@ -59,15 +59,15 @@ def main():
 	mnist_digits_loader = torch.utils.data.DataLoader(mnist_digits_trainset, batch_size=batch_size, shuffle=True, num_workers=2)
 
 
-	print(mnist_digits_trainset.data.shape)
-	print(len(mnist_digits_trainset.classes))
+	#print(mnist_digits_trainset.data.shape)
+	#print(len(mnist_digits_trainset.classes))
 	#return
 
 	log('Loaded data')
 
 
 	# Load model
-	current_model, model_name = swin_micro_modified
+	current_model, model_name = all_models[model_name]
 
 	log(f'Total parameters in {model_name}: {sum(p.numel() for p in current_model.parameters())}')
 
@@ -75,6 +75,8 @@ def main():
 
 	model_name += f'_v_{then.month}-{then.day}-{then.year}_{then.hour}\'{then.minute}\'{then.second}'
 	output_file_name = f'./models/{model_name}.csv'
+
+	print(f'Will save this model to {output_file_name}')
 
 	if USE_DEVICE:
 		current_model = current_model.to(device)
@@ -84,7 +86,7 @@ def main():
 	loss_function = nn.CrossEntropyLoss()
 	optimizer = optim.SGD(current_model.parameters(), lr=0.001, momentum=0.9)
 	scheduler = optim.lr_scheduler.StepLR(optimizer, step_size=8, gamma=0.04)
-	epochs = 20
+	#epochs = 20
 
 
 	# Write header
@@ -102,6 +104,8 @@ def main():
 
 		running_loss = 0.0
 		correct = 0
+
+		total = 0
 
 		for iii, data in enumerate(mnist_digits_loader, 0):
 			images, labels = data
@@ -121,7 +125,7 @@ def main():
 			#print(f'There are {nulls} in total (out of {this_batch_size})')
 
 			# We want only half or less of each batch to be nulls
-			nulls = (batch_size - nulls) / 3
+			nulls = (this_batch_size - nulls) * null_percent/(1 - null_percent)
 			images_redistributed = []
 			labels_redistributed = []
 			for i in range(0, labels.shape[0]):
@@ -139,6 +143,7 @@ def main():
 			labels = torch.stack(labels)
 
 			this_batch_size = len(images)
+			total += this_batch_size
 
 			#print(labels)
 
@@ -188,8 +193,8 @@ def main():
 
 		scheduler.step()
 
-		loss = running_loss/len(mnist_digits_trainset)
-		accuracy = correct/len(mnist_digits_trainset)
+		loss = running_loss/total
+		accuracy = correct/total
 
 		log(f'Loss: {loss}, accuracy: {accuracy}')
 
@@ -203,5 +208,38 @@ def main():
 	log('Finished training!')
 
 
+
+import argparse
+
+parser = argparse.ArgumentParser()
+parser.add_argument('-m', '--Model', help=f'Specifies the model name. Currently supported: {all_models.keys()}')
+parser.add_argument('-b', '--BatchSize', help='Batch size to use. May be different during training depending on the null percentange')
+parser.add_argument('-e', '--Epochs', help='Number of epochs')
+parser.add_argument('-p', '--PercentNulls', help='Percent of each batch that will possess the null class')
+
+args = parser.parse_args()
+
+if args.Model:
+	model_name = args.Model
+	if model_name.find('modified') < 0:
+		raise ValueError('Must use the modified (11-class) variant for this training type')
+
+batch_size = 256
+
+if args.BatchSize:
+	batch_size = abs(int(args.BatchSize))
+
+epochs = 20
+
+if args.Epochs:
+	epochs = abs(int(args.Epochs))
+
+null_percent = 0.5
+
+if args.PercentNulls:
+	null_percent = abs(float(args.PercentNulls))
+
+
+
 if __name__ == '__main__':
-	main()
+	main(model_name, batch_size, epochs, null_percent)
